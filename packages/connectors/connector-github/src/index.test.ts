@@ -63,7 +63,7 @@ describe('getAccessToken', () => {
   });
 
   it('should get an accessToken by exchanging with code', async () => {
-    nock(accessTokenEndpoint).post('/').reply(200, {
+    nock(accessTokenEndpoint).post('').reply(200, {
       access_token: 'access_token',
       scope: 'scope',
       token_type: 'token_type',
@@ -74,7 +74,7 @@ describe('getAccessToken', () => {
 
   it('throws SocialAuthCodeInvalid error if accessToken not found in response', async () => {
     nock(accessTokenEndpoint)
-      .post('/')
+      .post('')
       .reply(200, { access_token: '', scope: 'scope', token_type: 'token_type' });
     await expect(getAccessToken(mockedConfig, { code: 'code' })).rejects.toStrictEqual(
       new ConnectorError(ConnectorErrorCodes.SocialAuthCodeInvalid)
@@ -84,7 +84,7 @@ describe('getAccessToken', () => {
 
 describe('getUserInfo', () => {
   beforeEach(() => {
-    nock(accessTokenEndpoint).post('/').query(true).reply(200, {
+    nock(accessTokenEndpoint).post('').query(true).reply(200, {
       access_token: 'access_token',
       scope: 'scope',
       token_type: 'token_type',

@@ -9,7 +9,6 @@ concurrency: ${{ github.workflow }}
 
 jobs:
   event_dispatch:
-    if: github.repository == 'logto-io/logto'
     strategy:
       matrix:
         target: [logto-io/cloud]
