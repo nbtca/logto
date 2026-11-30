@@ -33,6 +33,10 @@ import {
   type MfaVerificationRecord,
 } from './verification-record.js';
 
+// Base64url-encoded SHA-256 of the space.nbtca.app.md3 release signing certificate.
+const nbtcaAndroidReleaseOrigin =
+  'android:apk-key-hash:_V62CFdNugUaopzfkZSLJU5wfryHzxITiKJejjwgcNo';
+
 export {
   type WebAuthnVerificationRecordData,
   type SignInPasskeyVerificationRecordData,
@@ -341,7 +345,8 @@ export class SignInPasskeyVerification
       payload,
       challenge: this.authenticationChallenge,
       rpId: hostname,
-      origin,
+      origin:
+        origin === 'https://auth.app.nbtca.space' ? [origin, nbtcaAndroidReleaseOrigin] : origin,
       mfaVerifications,
     });
 
