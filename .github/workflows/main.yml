@@ -140,10 +140,11 @@ jobs:
           fi
           echo "current=$current" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ steps.version.outputs.current }}
-          path: ./alteration
+      - name: Check out the migration baseline
+        working-directory: ./fresh
+        env:
+          BASELINE_TAG: ${{ steps.version.outputs.current }}
+        run: git worktree add --detach ../alteration "$BASELINE_TAG"
       # ** End **
 
       - name: Copy lockfile # Make setup workflow happy
