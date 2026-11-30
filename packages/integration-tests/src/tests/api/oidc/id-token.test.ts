@@ -65,7 +65,7 @@ describe('OpenID Connect ID token', () => {
 
   it('should be issued with `groups` claim that maps to roles', async () => {
     const role = await createRole({});
-    await assignRolesToUser(userId, [role.id]);
+    await putRolesToUser(userId, [role.id]);
     await fetchIdToken(['groups'], {
       groups: [role.name],
     });

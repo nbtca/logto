@@ -67,7 +67,7 @@ jobs:
         run: pnpm ci:stylelint
 
   main-test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - uses: actions/checkout@v4
@@ -130,10 +130,15 @@ jobs:
           fetch-depth: 0
           path: ./fresh
 
-      # Fetch the current version by finding the latest tag starts with "v", e.g. "v1.0.0-beta.19"
+      # Forks may have the release commits without their upstream tags.
       - id: version
         working-directory: ./fresh
-        run: echo "current=$(git describe --match "@logto/core@*" --abbrev=0)" >> $GITHUB_OUTPUT
+        run: |
+          if ! current=$(git describe --tags --match '@logto/core@*' --abbrev=0); then
+            git fetch --no-tags https://github.com/logto-io/logto.git 'refs/tags/@logto/core@*:refs/tags/@logto/core@*'
+            current=$(git describe --tags --match '@logto/core@*' --abbrev=0)
+          fi
+          echo "current=$current" >> "$GITHUB_OUTPUT"
 
       - uses: actions/checkout@v4
         with:

@@ -108,8 +108,6 @@ describe('MFA - WebAuthn', () => {
 describe('Passkey sign-in', () => {
   beforeAll(async () => {
     await clearConnectorsByTypes([ConnectorType.Email, ConnectorType.Sms, ConnectorType.Social]);
-    // Enable mandatory MFA with WebAuthn so passkey is registered during registration
-    await enableMandatoryMfaWithWebAuthn();
     await updateSignInExperience({
       signUp: {
         identifiers: [SignInIdentifier.Username],
@@ -162,7 +160,7 @@ describe('Passkey sign-in', () => {
 
     // Bind a sign-in passkey during registration
     await experience.waitForPathname('create-passkey');
-    await experience.toClickButton('Create a passkey');
+    await experience.toClick('button:enabled', 'Create a passkey');
 
     // After passkey is created, user should be prompted to enable MFA since the user has no MFA factor bound but has a sign-in passkey
     await experience.waitForPathname('mfa-onboarding');
@@ -176,14 +174,15 @@ describe('Passkey sign-in', () => {
     await experience.clearVirtualAuthenticator();
     await experience.verifyThenEnd();
 
-    await enableMandatoryMfaWithWebAuthn();
-    await resetPasskeySignInSettings();
     await deleteUser(userId);
   });
 
   it('should sign in with passkey and skip MFA verification even when mandatory TOTP MFA is enabled', async () => {
     const username = generateUsername();
     const password = 'l0gt0_T3st_P@ssw0rd';
+
+    await resetPasskeySignInSettings();
+    await enableMandatoryMfaWithWebAuthn();
 
     // Step 1: Register a user with passkey (WebAuthn MFA binding during registration)
     const experience = new ExpectWebAuthnExperience(await browser.newPage());
