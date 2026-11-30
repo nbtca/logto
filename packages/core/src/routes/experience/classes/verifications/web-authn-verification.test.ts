@@ -39,6 +39,7 @@ await mockEsmWithActual('@simplewebauthn/server/helpers', () => ({
 const { WebAuthnVerification, SignInPasskeyVerification } = await import(
   './web-authn-verification.js'
 );
+const { verifyAuthenticationResponse } = await import('@simplewebauthn/server');
 
 describe('WebAuthnVerification', () => {
   const userId = mockUser.id;
@@ -171,8 +172,6 @@ describe('WebAuthnVerification', () => {
 });
 
 describe('SignInPasskeyVerification', () => {
-  const rpId = 'example.com';
-
   const findUserById = jest.fn().mockResolvedValue(mockUser);
   const updateUserById = jest.fn();
   const findUserByWebAuthnCredential = jest.fn().mockResolvedValue({
@@ -188,16 +187,6 @@ describe('SignInPasskeyVerification', () => {
     accountCenters: { findDefaultAccountCenter },
   });
 
-  const baseCtx: WithLogContext = {
-    ...createContextWithRouteParameters({
-      url: '/path',
-      encrypted: true,
-      host: rpId,
-    }),
-    ...createMockLogContext(),
-    URL: new URL(`https://${rpId}/path`),
-  } as unknown as WithLogContext;
-
   beforeEach(() => {
     jest.clearAllMocks();
     findUserByWebAuthnCredential.mockResolvedValue({
@@ -207,20 +196,48 @@ describe('SignInPasskeyVerification', () => {
   });
 
   describe('verifyWebAuthnAuthentication', () => {
-    it('should succeed for passkey sign-in verification', async () => {
+    it.each([
+      {
+        origin: 'https://auth.app.nbtca.space',
+        expectedOrigin: [
+          'https://auth.app.nbtca.space',
+          'android:apk-key-hash:_V62CFdNugUaopzfkZSLJU5wfryHzxITiKJejjwgcNo',
+        ],
+      },
+      { origin: 'https://example.com', expectedOrigin: 'https://example.com' },
+      { origin: 'http://auth.app.nbtca.space', expectedOrigin: 'http://auth.app.nbtca.space' },
+      {
+        origin: 'https://auth.app.nbtca.space:8443',
+        expectedOrigin: 'https://auth.app.nbtca.space:8443',
+      },
+    ])('uses the allowed sign-in origins for $origin', async ({ origin, expectedOrigin }) => {
+      const url = new URL(origin);
+      const ctx: WithLogContext = {
+        ...createContextWithRouteParameters(),
+        ...createMockLogContext(),
+        URL: url,
+      };
       const verification = new SignInPasskeyVerification(tenant.libraries, tenant.queries, {
         id: 'v-id',
         type: VerificationType.SignInPasskey,
         verified: false,
         authenticationChallenge: 'auth-challenge',
-        authenticationRpId: rpId,
+        authenticationRpId: url.hostname,
       });
 
-      await verification.verifyWebAuthnAuthentication(baseCtx, {
+      await verification.verifyWebAuthnAuthentication(ctx, {
         ...mockWebAuthnVerificationPayload,
         id: mockUserWebAuthnMfaVerification.credentialId,
       });
 
+      expect(verifyAuthenticationResponse).toHaveBeenCalledWith(
+        expect.objectContaining({
+          expectedOrigin,
+          expectedRPID: url.hostname,
+          expectedChallenge: 'auth-challenge',
+          requireUserVerification: true,
+        })
+      );
       expect(verification.isVerified).toBe(true);
       expect(updateUserById).toHaveBeenCalled();
     });
