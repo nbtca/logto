@@ -131,12 +131,16 @@ describe('OIDC getUserClaims()', () => {
     ).toEqual([...profileExpectation, 'custom_data', 'identities', 'sso_identities']);
   });
 
-  it('should return roles claim for roles scope', () => {
-    expect(getAcceptedUserClaims(use.idToken, 'openid roles', {}, [])).toEqual(['roles']);
+  it('should omit roles from the ID token by default', () => {
+    expect(
+      getAcceptedUserClaims({ use: use.idToken, scope: 'openid roles', rejected: [] })
+    ).toEqual([]);
   });
 
   it('should return groups claim for groups scope', () => {
-    expect(getAcceptedUserClaims(use.idToken, 'openid groups', {}, [])).toEqual(['groups']);
+    expect(
+      getAcceptedUserClaims({ use: use.idToken, scope: 'openid groups', rejected: [] })
+    ).toEqual(['groups']);
   });
 
   it('should ignore account API session scope in getUserClaims()', () => {
